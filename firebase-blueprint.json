@@ -1,0 +1,365 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Editable organization identity, homepage narrative copy, contact email, and social channels.",
+      "type": "object",
+      "properties": {
+        "orgName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Editable organization display name."
+        },
+        "orgShortMark": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16,
+          "description": "Compact monogram mark."
+        },
+        "heroHeadline": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 160
+        },
+        "heroSubheading": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "missionStatement": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000
+        },
+        "visionStatement": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000
+        },
+        "contactEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "headquartersNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "socialLinkedIn": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "socialX": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "socialInstagram": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "socialYouTube": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "demoNoticeText": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orgName",
+        "orgShortMark",
+        "heroHeadline",
+        "heroSubheading",
+        "missionStatement",
+        "visionStatement",
+        "contactEmail",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized administrator registry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "super_admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Dynamic SDG-aligned project entries managed by administrators.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "sdgNumbers": { "type": "array", "description": "Up to 6 aligned UN SDG numbers (1-17)." },
+        "location": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "status": {
+          "type": "string",
+          "enum": ["Proposed Concept", "Pilot Framework", "Active Demonstration", "Completed Study"]
+        },
+        "focusArea": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "summary",
+        "description",
+        "sdgNumbers",
+        "location",
+        "status",
+        "focusArea",
+        "isDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Publication": {
+      "title": "Publication",
+      "description": "Research library items including climate research, policy briefs, sustainability reports, and youth perspectives.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Climate Research",
+            "Sustainability Report",
+            "Policy Brief",
+            "Research Article",
+            "Youth Perspective",
+            "Development Study"
+          ]
+        },
+        "authors": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "abstract": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "body": { "type": "string", "minLength": 10, "maxLength": 12000 },
+        "sdgNumbers": { "type": "array", "description": "Up to 6 aligned UN SDG numbers (1-17)." },
+        "publishedDate": { "type": "string", "maxLength": 40 },
+        "readTimeMinutes": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "category",
+        "authors",
+        "abstract",
+        "body",
+        "sdgNumbers",
+        "publishedDate",
+        "readTimeMinutes",
+        "isDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NewsItem": {
+      "title": "NewsItem",
+      "description": "Organizational announcements, events, research releases, and activities.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "category": {
+          "type": "string",
+          "enum": ["Announcement", "Event", "Research Update", "Community Activity"]
+        },
+        "excerpt": { "type": "string", "minLength": 10, "maxLength": 400 },
+        "body": { "type": "string", "minLength": 10, "maxLength": 6000 },
+        "publishedDate": { "type": "string", "maxLength": 40 },
+        "location": { "type": "string", "maxLength": 120 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "category",
+        "excerpt",
+        "body",
+        "publishedDate",
+        "isDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MembershipApplication": {
+      "title": "MembershipApplication",
+      "description": "Publicly submitted youth membership and volunteer registration applications. Strictly PII-isolated to admins.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "country": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "ageRange": {
+          "type": "string",
+          "enum": ["Under 18", "18–22", "23–27", "28–35", "36+"]
+        },
+        "areaOfInterest": {
+          "type": "string",
+          "enum": [
+            "Climate Action",
+            "Poverty Reduction",
+            "Youth Advocacy",
+            "Sustainable Development Research",
+            "Education and Awareness",
+            "Community-Based Projects"
+          ]
+        },
+        "skills": { "type": "string", "minLength": 2, "maxLength": 600 },
+        "motivation": { "type": "string", "minLength": 15, "maxLength": 2000 },
+        "status": {
+          "type": "string",
+          "enum": ["submitted", "under_review", "accepted", "declined"]
+        },
+        "reviewerNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "fullName",
+        "email",
+        "country",
+        "ageRange",
+        "areaOfInterest",
+        "skills",
+        "motivation",
+        "status",
+        "createdAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Publicly submitted inquiries and institutional partnership requests. Strictly PII-isolated to admins.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "organization": { "type": "string", "maxLength": 160 },
+        "topic": {
+          "type": "string",
+          "enum": [
+            "General Inquiry",
+            "Research Collaboration",
+            "Project Partnership",
+            "Institutional Collaboration",
+            "Media & Press",
+            "Youth Leadership"
+          ]
+        },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2500 },
+        "status": {
+          "type": "string",
+          "enum": ["new", "replied", "archived"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "email", "topic", "message", "status", "createdAt"]
+    },
+    "NewsletterSubscription": {
+      "title": "NewsletterSubscription",
+      "description": "Newsletter opt-in records. Strictly PII-isolated to admins.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "source": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "source", "createdAt"]
+    },
+    "PageView": {
+      "title": "PageView",
+      "description": "Minimal non-PII page view analytics record logged once per route per browser session.",
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["path", "dateKey", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global editable site settings and organization identity (primary doc: main)."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Verified administrator role documents."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "SDG-aligned projects and demonstration concepts."
+    },
+    "/publications/{publicationId}": {
+      "schema": { "$ref": "#/entities/Publication" },
+      "description": "Searchable research library publications."
+    },
+    "/news/{newsId}": {
+      "schema": { "$ref": "#/entities/NewsItem" },
+      "description": "Latest news, events, and organizational updates."
+    },
+    "/membershipApplications/{applicationId}": {
+      "schema": { "$ref": "#/entities/MembershipApplication" },
+      "description": "Submitted membership and volunteer applications (PII restricted to admins)."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Submitted contact inquiries (PII restricted to admins)."
+    },
+    "/newsletterSubscriptions/{subscriptionId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscription" },
+      "description": "Newsletter subscriber emails (PII restricted to admins)."
+    },
+    "/pageViews/{viewId}": {
+      "schema": { "$ref": "#/entities/PageView" },
+      "description": "Lightweight non-PII analytics records readable only by admins."
+    }
+  }
+}

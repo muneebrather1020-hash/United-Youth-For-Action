@@ -1,0 +1,391 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Shared Hardened Helpers ──────────────────────────────────────────────
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 5
+        && email.size() <= 160
+        && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidSdgList(list) {
+      return list is list
+        && list.size() >= 1
+        && list.size() <= 6
+        && list[0] is int
+        && list[0] >= 1
+        && list[0] <= 17;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'muneebrather1020@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ── Validation Blueprints (Synced with firebase-blueprint.json) ──────────
+    function isValidSiteSettings(data) {
+      return data.orgName is string && data.orgName.size() >= 2 && data.orgName.size() <= 120
+        && data.orgShortMark is string && data.orgShortMark.size() >= 2 && data.orgShortMark.size() <= 16
+        && data.heroHeadline is string && data.heroHeadline.size() >= 4 && data.heroHeadline.size() <= 160
+        && data.heroSubheading is string && data.heroSubheading.size() >= 10 && data.heroSubheading.size() <= 500
+        && data.missionStatement is string && data.missionStatement.size() >= 10 && data.missionStatement.size() <= 1000
+        && data.visionStatement is string && data.visionStatement.size() >= 10 && data.visionStatement.size() <= 1000
+        && isValidEmail(data.contactEmail)
+        && isValidOptionalString(data, 'headquartersNote', 200)
+        && isValidOptionalString(data, 'socialLinkedIn', 240)
+        && isValidOptionalString(data, 'socialX', 240)
+        && isValidOptionalString(data, 'socialInstagram', 240)
+        && isValidOptionalString(data, 'socialYouTube', 240)
+        && isValidOptionalString(data, 'demoNoticeText', 400)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return isValidEmail(data.email)
+        && isValidOptionalString(data, 'displayName', 120)
+        && data.role in ['admin', 'super_admin']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+        && data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 400
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 4000
+        && isValidSdgList(data.sdgNumbers)
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 120
+        && data.status in ['Proposed Concept', 'Pilot Framework', 'Active Demonstration', 'Completed Study']
+        && data.focusArea is string && data.focusArea.size() >= 2 && data.focusArea.size() <= 100
+        && isValidOptionalString(data, 'imageUrl', 500)
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublication(data) {
+      return data.title is string && data.title.size() >= 3 && data.title.size() <= 200
+        && data.category in [
+          'Climate Research',
+          'Sustainability Report',
+          'Policy Brief',
+          'Research Article',
+          'Youth Perspective',
+          'Development Study'
+        ]
+        && data.authors is string && data.authors.size() >= 2 && data.authors.size() <= 240
+        && data.abstract is string && data.abstract.size() >= 10 && data.abstract.size() <= 1200
+        && data.body is string && data.body.size() >= 10 && data.body.size() <= 12000
+        && isValidSdgList(data.sdgNumbers)
+        && data.publishedDate is string && data.publishedDate.size() >= 4 && data.publishedDate.size() <= 40
+        && data.readTimeMinutes is number && data.readTimeMinutes >= 1 && data.readTimeMinutes <= 180
+        && isValidOptionalString(data, 'imageUrl', 500)
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNewsItem(data) {
+      return data.title is string && data.title.size() >= 3 && data.title.size() <= 200
+        && data.category in ['Announcement', 'Event', 'Research Update', 'Community Activity']
+        && data.excerpt is string && data.excerpt.size() >= 10 && data.excerpt.size() <= 400
+        && data.body is string && data.body.size() >= 10 && data.body.size() <= 6000
+        && data.publishedDate is string && data.publishedDate.size() >= 4 && data.publishedDate.size() <= 40
+        && isValidOptionalString(data, 'location', 120)
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMembershipApplication(data) {
+      return data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && isValidEmail(data.email)
+        && data.country is string && data.country.size() >= 2 && data.country.size() <= 100
+        && data.ageRange in ['Under 18', '18–22', '23–27', '28–35', '36+']
+        && data.areaOfInterest in [
+          'Climate Action',
+          'Poverty Reduction',
+          'Youth Advocacy',
+          'Sustainable Development Research',
+          'Education and Awareness',
+          'Community-Based Projects'
+        ]
+        && data.skills is string && data.skills.size() >= 2 && data.skills.size() <= 600
+        && data.motivation is string && data.motivation.size() >= 15 && data.motivation.size() <= 2000
+        && data.status in ['submitted', 'under_review', 'accepted', 'declined']
+        && isValidOptionalString(data, 'reviewerNotes', 1000)
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidContactMessage(data) {
+      return data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && isValidEmail(data.email)
+        && isValidOptionalString(data, 'organization', 160)
+        && data.topic in [
+          'General Inquiry',
+          'Research Collaboration',
+          'Project Partnership',
+          'Institutional Collaboration',
+          'Media & Press',
+          'Youth Leadership'
+        ]
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 2500
+        && data.status in ['new', 'replied', 'archived']
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidNewsletterSubscription(data) {
+      return isValidEmail(data.email)
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPageView(data) {
+      return data.path is string && data.path.size() >= 1 && data.path.size() <= 160
+        && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.createdAt is timestamp;
+    }
+
+    // ── Collection Rules ─────────────────────────────────────────────────────
+
+    // Editable Site Settings (Public Read of 'main' doc, Admin Write)
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'main'
+        && incoming().keys().hasAll([
+          'orgName', 'orgShortMark', 'heroHeadline', 'heroSubheading',
+          'missionStatement', 'visionStatement', 'contactEmail', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'orgName', 'orgShortMark', 'heroHeadline', 'heroSubheading',
+          'missionStatement', 'visionStatement', 'contactEmail',
+          'headquartersNote', 'socialLinkedIn', 'socialX',
+          'socialInstagram', 'socialYouTube', 'demoNoticeText', 'updatedAt'
+        ])
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'main'
+        && isValidSiteSettings(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'orgName', 'orgShortMark', 'heroHeadline', 'heroSubheading',
+          'missionStatement', 'visionStatement', 'contactEmail',
+          'headquartersNote', 'socialLinkedIn', 'socialX',
+          'socialInstagram', 'socialYouTube', 'demoNoticeText', 'updatedAt'
+        ])
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Authorized Admins Registry (Strictly Admin Only)
+    match /admins/{adminUid} {
+      allow get: if isAdmin() && isValidId(adminUid);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminUid)
+        && incoming().keys().hasAll(['email', 'role', 'createdAt'])
+        && incoming().keys().hasOnly(['email', 'displayName', 'role', 'createdAt'])
+        && isValidAdminRecord(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(adminUid)
+        && isValidAdminRecord(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role']);
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // Projects (Public Catalog Read, Admin Write)
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(projectId)
+        && incoming().keys().hasAll([
+          'title', 'summary', 'description', 'sdgNumbers',
+          'location', 'status', 'focusArea', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'title', 'summary', 'description', 'sdgNumbers',
+          'location', 'status', 'focusArea', 'imageUrl', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'summary', 'description', 'sdgNumbers',
+          'location', 'status', 'focusArea', 'imageUrl', 'isDemo', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    // Research Publications (Public Catalog Read, Admin Write)
+    match /publications/{publicationId} {
+      allow get: if isValidId(publicationId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(publicationId)
+        && incoming().keys().hasAll([
+          'title', 'category', 'authors', 'abstract', 'body',
+          'sdgNumbers', 'publishedDate', 'readTimeMinutes', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'title', 'category', 'authors', 'abstract', 'body',
+          'sdgNumbers', 'publishedDate', 'readTimeMinutes', 'imageUrl', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && isValidPublication(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(publicationId)
+        && isValidPublication(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'authors', 'abstract', 'body',
+          'sdgNumbers', 'publishedDate', 'readTimeMinutes', 'imageUrl', 'isDemo', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(publicationId);
+    }
+
+    // News & Updates (Public Catalog Read, Admin Write)
+    match /news/{newsId} {
+      allow get: if isValidId(newsId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(newsId)
+        && incoming().keys().hasAll([
+          'title', 'category', 'excerpt', 'body', 'publishedDate', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'title', 'category', 'excerpt', 'body', 'publishedDate', 'location', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && isValidNewsItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(newsId)
+        && isValidNewsItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'excerpt', 'body', 'publishedDate', 'location', 'isDemo', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(newsId);
+    }
+
+    // Membership Applications (Public Create Only, Strictly PII-Isolated to Admins)
+    match /membershipApplications/{applicationId} {
+      allow get: if isAdmin() && isValidId(applicationId);
+      allow list: if isAdmin();
+      allow create: if isValidId(applicationId)
+        && incoming().keys().hasAll([
+          'fullName', 'email', 'country', 'ageRange',
+          'areaOfInterest', 'skills', 'motivation', 'status', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'fullName', 'email', 'country', 'ageRange',
+          'areaOfInterest', 'skills', 'motivation', 'status', 'createdAt'
+        ])
+        && isValidMembershipApplication(incoming())
+        && incoming().status == 'submitted'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(applicationId)
+        && isValidMembershipApplication(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().email == existing().email
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewerNotes', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(applicationId);
+    }
+
+    // Contact Messages (Public Create Only, Strictly PII-Isolated to Admins)
+    match /contactMessages/{messageId} {
+      allow get: if isAdmin() && isValidId(messageId);
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId)
+        && incoming().keys().hasAll(['fullName', 'email', 'topic', 'message', 'status', 'createdAt'])
+        && incoming().keys().hasOnly(['fullName', 'email', 'organization', 'topic', 'message', 'status', 'createdAt'])
+        && isValidContactMessage(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().email == existing().email
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    // Newsletter Subscriptions (Public Create Only, Strictly PII-Isolated to Admins)
+    match /newsletterSubscriptions/{subscriptionId} {
+      allow get: if isAdmin() && isValidId(subscriptionId);
+      allow list: if isAdmin();
+      allow create: if isValidId(subscriptionId)
+        && incoming().keys().hasAll(['email', 'source', 'createdAt'])
+        && incoming().keys().hasOnly(['email', 'source', 'createdAt'])
+        && isValidNewsletterSubscription(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(subscriptionId);
+    }
+
+    // Non-PII Page View Analytics (Public Create Only, Admin Read Only)
+    match /pageViews/{viewId} {
+      allow get: if isAdmin() && isValidId(viewId);
+      allow list: if isAdmin();
+      allow create: if isValidId(viewId)
+        && incoming().keys().hasAll(['path', 'dateKey', 'createdAt'])
+        && incoming().keys().hasOnly(['path', 'dateKey', 'createdAt'])
+        && isValidPageView(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(viewId);
+    }
+  }
+}

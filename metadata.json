@@ -1,0 +1,6 @@
+{
+  "name": "United Youth For Action (UYFA)",
+  "description": "Empowering young people to research, advocate and take meaningful action towards a more sustainable, equitable and climate-resilient world.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
